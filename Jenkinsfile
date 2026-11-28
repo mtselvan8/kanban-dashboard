@@ -2,7 +2,7 @@ pipeline {
     agent any
     
     environment {
-        DOCKER_IMAGE = "mtselvan8/kanban-dashboard"
+        DOCKER_IMAGE = "kubetamil/kanban-dashboard"
         IMAGE_TAG = "V${BUILD_NUMBER}"
     }
 
