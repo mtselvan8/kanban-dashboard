@@ -1,9 +1,9 @@
-
 pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = "kubetamil/kanban-dashboard"
+        DOCKER_IMAGE = "mtselvan8/kanban-dashboard"
+        IMAGE_TAG = "v${BUILD_NUMBER}"
     }
 
     stages {
@@ -17,9 +17,10 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
+                echo "Building Docker Image: ${DOCKER_IMAGE}:${IMAGE_TAG}"
+
                 sh '''
-                    docker build -t $DOCKER_IMAGE:$BUILD_NUMBER .
-                    docker tag $DOCKER_IMAGE:$BUILD_NUMBER $DOCKER_IMAGE:latest
+                    docker build -t $DOCKER_IMAGE:$IMAGE_TAG .
                 '''
             }
         }
@@ -37,8 +38,7 @@ pipeline {
                         echo "$DOCKER_PASS" | docker login \
                             -u "$DOCKER_USER" --password-stdin
 
-                        docker push $DOCKER_IMAGE:$BUILD_NUMBER
-                        docker push $DOCKER_IMAGE:latest
+                        docker push $DOCKER_IMAGE:$IMAGE_TAG
 
                         docker logout
                     '''
@@ -49,7 +49,7 @@ pipeline {
         stage('Deploy on Same EC2') {
             steps {
                 sh '''
-                    docker pull $DOCKER_IMAGE:$BUILD_NUMBER
+                    docker pull $DOCKER_IMAGE:$IMAGE_TAG
 
                     docker rm -f kanban-app || true
 
@@ -57,7 +57,7 @@ pipeline {
                         --name kanban-app \
                         --restart unless-stopped \
                         -p 80:8080 \
-                        $DOCKER_IMAGE:$BUILD_NUMBER
+                        $DOCKER_IMAGE:$IMAGE_TAG
                 '''
             }
         }
@@ -65,11 +65,15 @@ pipeline {
 
     post {
         success {
-            echo 'Kanban Dashboard deployed successfully on EC2!'
+            echo "Kanban Dashboard ${IMAGE_TAG} deployed successfully on EC2!"
         }
 
         failure {
             echo 'Deployment failed!'
+        }
+
+        always {
+            echo 'Jenkins Pipeline execution completed.'
         }
     }
 }
